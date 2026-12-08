@@ -684,6 +684,9 @@
      ============================================================ */
   var SUPABASE_URL      = "https://uilytgubukiinyrqrltj.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_WK5p8tUAsNLEqnmxVT7Eag_2EVNbi7V";
+  // Apps Script web app that runs the calendar sync (scripts/apps-script-sync-now.gs). Empty = Refresh
+  // only re-reads what was last synced.
+  var SYNC_URL          = "";
   /* Published (trimmed, no client names) Google Sheet CSV — the live magic gig feed. */
   var GIGS_CSV_URL      = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRPkSjbGeEct7RDDdPPAUqUnzhSf3qMurCcgfgzeanml2_nmQEoX-WFPWOwSRd-ebJN1N6ivuCY2qYa/pub?gid=829887708&single=true&output=csv";
   /* ============================================================ */
@@ -710,11 +713,11 @@
   // change should prepend a new entry here and drop the oldest, so the footer and anyone
   // re-reading this file cold can see what happened recently without digging through git log.
   var CHANGELOG=[
+    {v:"1.45.0",d:"2026-12-08",note:"Refresh can run the Google Calendar sync before reloading (needs the sync web app address)."},
     {v:"1.44.0",d:"2026-12-08",note:"New activities now ask whether they are cardio, strength or not exercise, and remember the answer. Gym is now called Strength. Shorter layout on phones."},
     {v:"1.43.2",d:"2026-10-23",note:"Meditation counts as cardio. Any calendar event with security in the title (CST / HHD Security shifts) is dropped from workouts."},
     {v:"1.43.1",d:"2026-10-23",note:"Rowing and yoga now count as cardio in the 3 gym + 3 cardio weekly split."},
-    {v:"1.43.0",d:"2026-10-12",note:"Weight goal is now an 85-86 kg target zone reached from above, and weight is judged on position AND direction together instead of direction alone against a 90 kg baseline. Direction uses a 7-day average vs the previous 7-day average (single daily readings swing by up to a kilo, so day-vs-day flipped on noise); flat is -0.3 to +0.5 kg/week. One shared weightAssess() now drives the chart dots, hover tooltip, headline, goal rail, attention card and discipline score so they can never disagree. Chart shows the 85-86 band with both limit lines. Targets are code defaults (weight_target_low/high), metrics.weight_baseline is no longer used."},
-    {v:"1.42.0",d:"2026-08-08",note:"Fixed two real data bugs. Maths: tutoring_students.active was fetched but never actually used, so an archived/test student's lessons (e.g. a '(TEST)' dummy row) stayed in the Maths totals forever — now filtered out. Shabbat audit: the underlying Apps Script sync windowed timed_gigs from 'now' forward and fully wipes the table on every run, so a gig permanently vanished the instant its own date passed — including one earlier the same month that broke a Shabbat/Yom Tov slot, which the monthly audit still needs for the rest of that month. Widened to sync from the start of the current month. Requires re-pasting scripts/apps-script-calendar-sync.gs — see ARCHITECTURE.md for the full note, including a remaining limitation around browsing to already-ended months."}
+    {v:"1.43.0",d:"2026-10-12",note:"Weight goal is now an 85-86 kg target zone reached from above, and weight is judged on position AND direction together instead of direction alone against a 90 kg baseline. Direction uses a 7-day average vs the previous 7-day average (single daily readings swing by up to a kilo, so day-vs-day flipped on noise); flat is -0.3 to +0.5 kg/week. One shared weightAssess() now drives the chart dots, hover tooltip, headline, goal rail, attention card and discipline score so they can never disagree. Chart shows the 85-86 band with both limit lines. Targets are code defaults (weight_target_low/high), metrics.weight_baseline is no longer used."}
   ];
   function renderChangelog(){
     var el=document.getElementById("changelogList"); if(!el) return;
@@ -1644,7 +1647,7 @@
 
   // ---------- render ----------
   function render(){
-    document.getElementById("versionLabel").textContent="v1.44.0";
+    document.getElementById("versionLabel").textContent="v1.45.0";
     paintSourceBadges();
     renderDailyPrompt();
     var sc=scores(), vd=verdict(sc), m=S.money;
@@ -2037,7 +2040,7 @@
     document.getElementById("shabbatDetail").innerHTML='<div class="small faint">Add timed gigs to audit Shabbat and Yom Tov protection.</div>';
     document.getElementById("socialBig").textContent="--"; document.getElementById("socialFoot").textContent=""; document.getElementById("socialTiles").innerHTML=""; document.getElementById("socialDetail").innerHTML="";
     document.getElementById("aimeeBig").textContent="--"; document.getElementById("aimeeFoot").textContent=""; document.getElementById("aimeeTiles").innerHTML=""; document.getElementById("aimeeDetail").innerHTML="";
-    document.getElementById("versionLabel").textContent="v1.44.0";
+    document.getElementById("versionLabel").textContent="v1.45.0";
   }
 
   // ---------- modes ----------
@@ -2273,6 +2276,31 @@
   }
 
   function refresh(){ mode==="sample"? loadSample() : loadLive(); }
+  // The Refresh button: in Live mode, pull the calendars in first, then re-read. A failed sync still
+  // reloads, and says the figures are from the last sync.
+  async function syncThenRefresh(){
+    if(mode!=="live"||!SYNC_URL) return refresh();
+    var btn=document.getElementById("refreshBtn"), ok=false, signedIn=false;
+    btn.disabled=true; btn.textContent="Syncing…"; setSynced("syncing calendars, up to a minute…");
+    try{
+      var client=await getClient();
+      var sess=(await client.auth.getSession()).data.session;
+      signedIn=isAllowedSession(sess);
+      if(signedIn){
+        var stop=new AbortController(), timer=setTimeout(function(){ stop.abort(); },90000);
+        try{
+          // A plain string body keeps this a "simple" request; Apps Script can't answer a CORS preflight.
+          var res=await fetch(SYNC_URL,{method:"POST",body:JSON.stringify({token:sess.access_token}),signal:stop.signal});
+          ok=(await res.json()).ok===true;
+        } finally { clearTimeout(timer); }
+      }
+    }catch(e){}
+    if(mode==="live"){
+      await loadLive();
+      if(signedIn&&!ok) setSynced("calendar sync failed · showing the last sync");
+    }
+    btn.disabled=false; btn.textContent="Refresh";
+  }
   function setMode(next){
     mode=next;
     document.getElementById("mSample").classList.toggle("on",next==="sample");
@@ -2283,7 +2311,7 @@
 
   document.getElementById("mSample").addEventListener("click",function(){setMode("sample");});
   document.getElementById("mLive").addEventListener("click",function(){setMode("live");});
-  document.getElementById("refreshBtn").addEventListener("click",refresh);
+  document.getElementById("refreshBtn").addEventListener("click",syncThenRefresh);
   document.getElementById("loginBtn").addEventListener("click",async function(){
     var email=document.getElementById("loginEmail").value.trim();
     var pass=document.getElementById("loginPass").value;
