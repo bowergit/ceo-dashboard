@@ -192,6 +192,12 @@ into a new month, the *next* sync's window no longer covers the prior month at a
 the Shabbat panel's month-nav back to a month that's already ended will show incomplete or empty
 data for it — this only guarantees the *current* month stays accurate all the way through.
 
+**Refresh button:** [`scripts/apps-script-sync-now.gs`](scripts/apps-script-sync-now.gs) is a second
+file in the same project, deployed as a web app ("Execute as: Me", "Anyone"). The dashboard POSTs the
+signed-in user's Supabase access token to it; it checks the token with Supabase and the two-id
+allowlist before calling `runAllSyncsNow()`. Its URL goes in `SYNC_URL` in `index.html`. After editing
+that file, update the existing deployment (Manage deployments → New version) so the URL stays the same.
+
 The daily Apps Script trigger should call **`runAllSyncsNow()`** only. To install or repair that
 trigger, select **`setupDailyRunAllTrigger()`** in the Apps Script function dropdown and click Run
 once. To force a refresh right now, select **`runAllSyncsNow()`** and click Run. That function runs
