@@ -308,6 +308,58 @@
   .foot-note{color:var(--faint);font-size:11.5px;margin-top:26px;text-align:center;line-height:1.6}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+  /* Activity types: the "new activity" card, and the list for changing an earlier answer. */
+  .new-activity{margin-bottom:16px;border-color:var(--gold-dim)}
+  .new-activity h2{font-size:15px}
+  .act-row{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+  .act-name{font-size:13px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .act-name span{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+  .act-choices{display:flex;gap:6px}
+  .act-choices button{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;min-height:38px;padding:6px 12px;font-size:12px;font-weight:600}
+  .act-choices button.on{border-color:var(--gold);color:var(--gold);background:#1e1a10}
+  .act-choices button:focus-visible,.activity-types summary:focus-visible,button.type:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .act-msg{font-size:12px;color:var(--behind);margin-top:8px}
+  .act-msg:empty{display:none}
+  .activity-types{margin-top:4px}
+  .activity-types summary{cursor:pointer;font-size:12px;color:var(--gold);font-weight:600;padding:8px 0}
+  .act-row.picked{background:rgba(201,162,75,.08)}
+  button.type{font-family:inherit;border:0;cursor:pointer}
+  .wd .type.unknown{border:1px dashed var(--muted);overflow-wrap:anywhere}
+  .cat-legend .dot.unknown{border:1px dashed var(--muted)}
+  @media(max-width:520px){.act-choices{width:100%}.act-choices button{flex:1;padding:6px 4px}}
+
+  /* Phone: get to today's actions within the first screen. Desktop layout is untouched. */
+  @media(max-width:560px){
+    body{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+    header.top{gap:8px;margin-bottom:10px}
+    .brand{gap:10px}.brand .logo{height:34px}.brand h1{font-size:17px}.brand .sub,.brand .eyebrow{display:none}
+    .toprt{gap:6px;width:100%}.toprt .btn{padding:7px 10px;font-size:12px}.toprt .synced{order:9;width:100%}
+    .banner{margin-bottom:8px;font-size:11px}
+    .hero{padding:14px;margin-bottom:10px;border-radius:12px}
+    .hero .row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px 12px}
+    .gauge,.gauge svg{width:84px;height:84px}.gauge .score .n{font-size:26px}.gauge .score .d{display:none}
+    .verdict{display:contents}
+    .verdict .track-pill{grid-column:2;grid-row:2;display:none!important}
+    .verdict .lead{grid-column:2;grid-row:1;align-self:center;font-size:16px}
+    .verdict .why{grid-column:1/-1;font-size:12px;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+    .verdict .why.open{display:block}
+    .subscores{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:0}
+    .subscores .sub{min-width:0;padding:7px 8px}
+    #app{display:flex;flex-direction:column}
+    #app>*{order:5;min-width:0}
+    #app>.hero{order:1}#app>#newActivity{order:2}#app>#attentionPanel{order:3}#app>#goalRails{order:4}
+    #app>#dailyPromptPanel{order:4}
+    .panel{padding:14px}
+    .attention,.new-activity,.rail-panel,.quote-panel{margin-bottom:10px}
+    .attention-head span{display:none}
+    .attention-list{gap:6px}.attention-item{min-height:0;padding:8px 10px}.attention-item .kind{margin-bottom:2px}
+    #app>#goalRails{display:none}
+    #kpiRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #kpiRow .kpi{padding:11px 12px}#kpiRow .big{font-size:22px;margin-top:4px}#kpiRow .big.money{font-size:19px}#kpiRow .foot{font-size:11px;line-height:1.35}
+    #kpiRow .lab{flex-wrap:wrap;gap:4px}#kpiRow .kpi-nav{margin-left:0}
+    .sect-title{margin:16px 2px 8px;gap:10px}.sect-title>span{text-align:right}
+  }
+
   /* Privacy / visibility filter: blur ONLY the numbers (each wrapped in .pv).
      Every label, word, chart shape and the gauge ring stays visible, so a screenshot
      still shows what the dashboard is about without giving away a single figure. */
@@ -493,6 +545,8 @@
       <div class="source" id="dailyPromptSource"></div>
     </section>
 
+    <section class="panel new-activity" id="newActivity" style="display:none" aria-live="polite"></section>
+
     <section class="panel attention" id="attentionPanel">
       <div class="attention-head">
         <h2>Today's attention</h2>
@@ -536,13 +590,14 @@
       </details>
     </div>
 
-    <div class="sect-title"><h2>Health and discipline <span id="healthBadge" style="margin-left:4px"></span></h2><span class="small faint">target: 3 gym + 3 cardio = 6 per week</span></div>
+    <div class="sect-title"><h2>Health and discipline <span id="healthBadge" style="margin-left:4px"></span></h2><span class="small faint">target: 3 strength + 3 cardio = 6 per week</span></div>
     <div class="grid g2">
       <div class="panel flash-target" id="workoutPanel">
         <div class="lab muted small" id="workoutWeekTitle">Workouts this week</div>
         <div class="weekdots" id="weekDots"></div>
         <div class="small muted" id="weekSummary" style="margin-top:8px"></div>
         <div class="bars" id="weekBars"></div>
+        <details class="activity-types" id="activityTypes"><summary>Activity types</summary><div id="activityList"></div></details>
       </div>
       <div class="panel flash-target" id="weightPanel">
         <div class="lab muted small">Weight <span class="faint" id="weightBaselineLabel">· baseline 90 kg</span></div>
@@ -655,13 +710,11 @@
   // change should prepend a new entry here and drop the oldest, so the footer and anyone
   // re-reading this file cold can see what happened recently without digging through git log.
   var CHANGELOG=[
+    {v:"1.44.0",d:"2026-12-08",note:"New activities now ask whether they are cardio, strength or not exercise, and remember the answer. Gym is now called Strength. Shorter layout on phones."},
     {v:"1.43.2",d:"2026-10-23",note:"Meditation counts as cardio. Any calendar event with security in the title (CST / HHD Security shifts) is dropped from workouts."},
     {v:"1.43.1",d:"2026-10-23",note:"Rowing and yoga now count as cardio in the 3 gym + 3 cardio weekly split."},
     {v:"1.43.0",d:"2026-10-12",note:"Weight goal is now an 85-86 kg target zone reached from above, and weight is judged on position AND direction together instead of direction alone against a 90 kg baseline. Direction uses a 7-day average vs the previous 7-day average (single daily readings swing by up to a kilo, so day-vs-day flipped on noise); flat is -0.3 to +0.5 kg/week. One shared weightAssess() now drives the chart dots, hover tooltip, headline, goal rail, attention card and discipline score so they can never disagree. Chart shows the 85-86 band with both limit lines. Targets are code defaults (weight_target_low/high), metrics.weight_baseline is no longer used."},
-    {v:"1.42.0",d:"2026-08-08",note:"Fixed two real data bugs. Maths: tutoring_students.active was fetched but never actually used, so an archived/test student's lessons (e.g. a '(TEST)' dummy row) stayed in the Maths totals forever — now filtered out. Shabbat audit: the underlying Apps Script sync windowed timed_gigs from 'now' forward and fully wipes the table on every run, so a gig permanently vanished the instant its own date passed — including one earlier the same month that broke a Shabbat/Yom Tov slot, which the monthly audit still needs for the rest of that month. Widened to sync from the start of the current month. Requires re-pasting scripts/apps-script-calendar-sync.gs — see ARCHITECTURE.md for the full note, including a remaining limitation around browsing to already-ended months."},
-    {v:"1.41.0",d:"2026-08-07",note:"Reverted the day-grid cells back to the coloured-box treatment (category = the box's own colour, done vs scheduled = solid vs dashed border) per feedback — the dot-based version added an element next to text that already barely fit the cell. Text stays centred either way. Removed the 'Last 8 weeks.' caption under the bar chart. Target line now sits behind the bars instead of drawn on top of them, so it only shows through the gaps rather than cutting across the coloured fills."},
-    {v:"1.40.0",d:"2026-08-07",note:"Cleaned up the Workouts card, which had accumulated a lot of simultaneous visual language — border colour, border style (solid/dashed), fill and a separately-coloured chip all changing at once to encode category and status. Day cells now use one encoding per idea: category is a small dot's colour (gold/blue), done-vs-scheduled is filled-vs-hollow on that dot plus text brightness, nothing else about the cell changes, and no dashed borders anywhere. Gym/Cardio counts moved to their own quiet row instead of a dense line of bullet separators. Bar chart: target line is now a thin solid reference instead of a bold dashed one competing with the current week's own dashed 'still planned' overlay (also lightened); the target-hit reward is a crisp thin ring instead of a blurred glow."},
-    {v:"1.39.0",d:"2026-08-07",note:"Fixed the weight chart's axis/date text rendering flattened — the preserveAspectRatio fix corrected the dots but missed that text needs the same counter-scale, including the hover tooltip. Goal rails (Income/Training/Weight/Social/Aimee): each one now jumps to its source section on click, same pattern as the attention cards, and their fill bars grow in from 0 instead of just appearing. Scroll-reveal fade/slide-in extended to the goal rails and the KPI row, so more of the dashboard animates in as you scroll, not just the panels."},
+    {v:"1.42.0",d:"2026-08-08",note:"Fixed two real data bugs. Maths: tutoring_students.active was fetched but never actually used, so an archived/test student's lessons (e.g. a '(TEST)' dummy row) stayed in the Maths totals forever — now filtered out. Shabbat audit: the underlying Apps Script sync windowed timed_gigs from 'now' forward and fully wipes the table on every run, so a gig permanently vanished the instant its own date passed — including one earlier the same month that broke a Shabbat/Yom Tov slot, which the monthly audit still needs for the rest of that month. Widened to sync from the start of the current month. Requires re-pasting scripts/apps-script-calendar-sync.gs — see ARCHITECTURE.md for the full note, including a remaining limitation around browsing to already-ended months."}
   ];
   function renderChangelog(){
     var el=document.getElementById("changelogList"); if(!el) return;
@@ -890,7 +943,8 @@
   }
   var DEFAULT_TARGETS={survival_gross:5764,full_lifestyle_gross:7778,weight_target_low:85,weight_target_high:86,workouts_good:6,workouts_great:7,social_target_min:3,social_target_max:5,aimee_target_week:1};
 
-  var S={money:{},workouts:[],weights:[],lessons:[],timedGigs:[],relationshipEvents:[],hasData:false,shabbatAudit:null};
+  var CATEGORIES_OK=true, ACTIVITY_MSG="";
+  var S={money:{},workoutsAll:[],categories:Object.create(null),workouts:[],weights:[],lessons:[],timedGigs:[],relationshipEvents:[],hasData:false,shabbatAudit:null};
   var selectedWorkoutWeek=null;
   var selectedIncomeMonthOffset=0, selectedMagicMonthOffset=0, selectedMathsMonthOffset=0, selectedShabbatMonthOffset=0;
   var WEIGHT_CHART_STATE=null; // {pts,left,top,w,h} refreshed every render(); read by the pointer handler below
@@ -960,9 +1014,10 @@
   function workoutsThisWeek(){ return workoutsInWeek(weekKey(new Date())).length; }
   function workoutsInWeek(wk){ return S.workouts.filter(function(w){return weekKey(dateObj(w.date))===wk&&workoutIsDone(w);}); }
   function scheduledWorkoutsInWeek(wk){ return S.workouts.filter(function(w){return weekKey(dateObj(w.date))===wk&&!workoutIsDone(w);}); }
-  // Weekly exercise target split: 3 gym + 3 cardio = 6. Gym isn't a positive keyword match — it's
-  // "everything that's already counted as a workout (CST/security-volunteer shifts are filtered
-  // out server-side before this data even arrives) that ISN'T cardio". Kept in sync by hand with
+  // Weekly exercise target split: 3 strength + 3 cardio = 6 ("gym" in variable and class names
+  // means strength). A title is sorted by Daniel's saved answer first (workout_categories table),
+  // then by the two keyword lists below. Anything neither knows is "unknown": it counts towards the
+  // weekly total but not towards either half until he answers. Kept in sync by hand with
   // metrics.workouts_good (6) / workouts_great (7) — those still drive the combined pace/score
   // curve, these two just define how the combined target splits for display.
   var WORKOUT_GYM_TARGET=3, WORKOUT_CARDIO_TARGET=3;
@@ -971,13 +1026,84 @@
   // mid-word (e.g. "brunch" — \b requires a word-boundary immediately before the match).
   // "padel" deliberately excludes "paddle"/paddleboarding — different sport, never asked for.
   var CARDIO_TITLE_RE=/\b(walk|run|cycl|bik|krav|bjj|jiu|grappl|wrestl|hiit|hik|tennis|badminton|pickl|squash|padel|rowing|yoga|meditat)/i;
-  function isCardioWorkout(w){ return CARDIO_TITLE_RE.test(w.type||""); }
-  // .test() short-circuits on the first matching keyword, so an event matching several (e.g.
-  // "Wrestling & Grappling") is still only ever counted once here.
-  function splitByCategory(list){
-    var cardio=list.filter(isCardioWorkout), gym=list.filter(function(w){return !isCardioWorkout(w);});
-    return {all:list, gym:gym, cardio:cardio};
+  var STRENGTH_TITLE_RE=/\b(gym\b|workout|leg day|push day|pull day|upper body|lower body|strength|weights?\b|weight training|lifting|deadlift|squats?\b)/i;
+  function titleKey(t){ return String(t||"").trim().replace(/\s+/g," ").toLowerCase(); }
+  // "cardio", "strength", "ignore" (not exercise) or null (unknown). A saved answer always wins.
+  function workoutCategory(w){
+    var key=titleKey(w.type);
+    if(Object.prototype.hasOwnProperty.call(S.categories,key)) return S.categories[key];
+    return CARDIO_TITLE_RE.test(key)?"cardio":STRENGTH_TITLE_RE.test(key)?"strength":null;
   }
+  function isCardioWorkout(w){ return workoutCategory(w)==="cardio"; }
+  function splitByCategory(list){
+    var by=function(c){ return list.filter(function(w){return workoutCategory(w)===c;}); };
+    return {all:list, gym:by("strength"), cardio:by("cardio"), unknown:by(null)};
+  }
+  // S.workouts is what every count reads; "not exercise" titles are left out of it.
+  function applyCategories(){ S.workouts=S.workoutsAll.filter(function(w){return workoutCategory(w)!=="ignore";}); }
+
+  // One entry per distinct title, most recent first.
+  function activityTitles(){
+    var seen=Object.create(null), out=[];
+    S.workoutsAll.slice().sort(function(a,b){return a.date<b.date?1:-1;}).forEach(function(w){
+      var key=titleKey(w.type);
+      if(!key) return;
+      if(!seen[key]){ seen[key]={key:key,name:w.type,last:w.date,count:0,cat:workoutCategory(w)}; out.push(seen[key]); }
+      seen[key].count++;
+    });
+    return out;
+  }
+  var ACTIVITY_CHOICES=[["cardio","Cardio"],["strength","Strength"],["ignore","Not exercise"]];
+  function activityRow(a){
+    return '<div class="act-row" data-key="'+esc(a.key)+'"><div class="act-name">'+esc(a.name)+'<span>'+a.count+' session'+(a.count===1?'':'s')+' · latest '+shortDate(a.last)+'</span></div>'+
+      '<div class="act-choices" role="group" aria-label="Type for '+esc(a.name)+'">'+ACTIVITY_CHOICES.map(function(c){
+        return '<button type="button" data-cat="'+c[0]+'" aria-pressed="'+(a.cat===c[0])+'"'+(a.cat===c[0]?' class="on"':'')+'>'+c[1]+'</button>';
+      }).join("")+'</div></div>';
+  }
+  function renderActivities(){
+    var all=activityTitles(), unknown=all.filter(function(a){return a.cat===null;});
+    var box=document.getElementById("newActivity");
+    // Without the saved answers every earlier choice would look new again, so don't ask.
+    var ask=CATEGORIES_OK&&unknown.length>0;
+    box.style.display=ask||ACTIVITY_MSG?"":"none";
+    box.innerHTML=(ask?'<h2 style="margin-bottom:8px">New activity: what type is it?</h2>'+unknown.slice(0,3).map(activityRow).join("")+
+      (unknown.length>3?'<div class="small faint">'+(unknown.length-3)+' more after these.</div>':''):'')+
+      '<div class="act-msg">'+esc(ACTIVITY_MSG)+'</div>';
+    document.getElementById("activityList").innerHTML=all.length?all.map(activityRow).join(""):'<div class="small faint">No activities yet.</div>';
+  }
+  async function saveCategory(key,cat){
+    var had=Object.prototype.hasOwnProperty.call(S.categories,key), before=S.categories[key];
+    S.categories[key]=cat; ACTIVITY_MSG=""; applyCategories(); render();
+    if(mode!=="live") return; // sample answers last until the page reloads
+    var failed;
+    try{
+      var client=await getClient();
+      var res=await client.from("workout_categories").upsert({title_key:key,category:cat,updated_at:new Date().toISOString()});
+      failed=res.error;
+    }catch(e){ failed=e; }
+    if(!failed) return;
+    if(had) S.categories[key]=before; else delete S.categories[key];
+    ACTIVITY_MSG="That choice wasn't saved. Check your connection and try again.";
+    applyCategories(); render();
+  }
+  function onActivityClick(e){
+    var btn=e.target.closest("button[data-cat]");
+    if(btn) saveCategory(btn.closest(".act-row").getAttribute("data-key"),btn.getAttribute("data-cat"));
+  }
+  document.getElementById("newActivity").addEventListener("click",onActivityClick);
+  document.getElementById("activityList").addEventListener("click",onActivityClick);
+  // Tapping a session in the week view opens its row in the list.
+  document.getElementById("weekDots").addEventListener("click",function(e){
+    var chip=e.target.closest("button.type");
+    if(!chip) return;
+    document.getElementById("activityTypes").open=true;
+    document.querySelectorAll("#activityList .act-row").forEach(function(row){
+      var on=row.getAttribute("data-key")===chip.getAttribute("data-key");
+      row.classList.toggle("picked",on);
+      if(on){ row.scrollIntoView({block:"center"}); row.querySelector("button").focus({preventScroll:true}); }
+    });
+  });
+  document.getElementById("verdictWhy").addEventListener("click",function(){ this.classList.toggle("open"); });
   // Social/Aimee counts are computed client-side from raw event rows, same as workouts — no
   // pre-aggregated count to go stale. Source events come from relationship_events (Supabase,
   // synced daily by Apps Script from the Social/Aimee Google Calendars) or sample fictional data.
@@ -1487,11 +1613,11 @@
     // Hitting the combined total isn't the same as hitting the intended 3+3 split — a week of 6
     // cardio and 0 gym would previously have read as an unqualified "target hit". Demote that to
     // watch and say which half is short, rather than letting a lopsided week look like a good one.
-    if(c>=good&&gymShort===0&&cardioShort===0) items.push({kind:"ok",label:"Training",target:"kpi-workouts",msg:c+" done this week — "+gymDoneCt+" gym, "+cardioDoneCt+" cardio. Target hit and balanced. Keep it repeatable."});
-    else if(c>=good) items.push({kind:"watch",label:"Training",target:"kpi-workouts",msg:c+" done this week ("+gymDoneCt+" gym, "+cardioDoneCt+" cardio) — hit "+good+" total, but "+(gymShort>0?gymShort+" more gym session"+(gymShort===1?"":"s"):cardioShort+" more cardio session"+(cardioShort===1?"":"s"))+" short of a balanced week."});
-    else if(bookedTotal>=good) items.push({kind:"ok",label:"Training",target:"kpi-workouts",msg:c+" done ("+gymDoneCt+"g/"+cardioDoneCt+"c), "+planned+" still in the diary — on track to hit "+good+" if you show up."});
-    else if(bookedTotal>0) items.push({kind:"watch",label:"Training",target:"kpi-workouts",msg:c+" done ("+gymDoneCt+"g/"+cardioDoneCt+"c), "+planned+" booked — that's "+(good-bookedTotal)+" short of "+good+". Get "+(good-bookedTotal)+" more in the calendar."});
-    else items.push({kind:dayOfWeekIndex(new Date())<=2?"watch":"behind",label:"Training",target:"kpi-workouts",msg:"Nothing done or booked this week yet. "+(dayOfWeekIndex(new Date())<=2?"Plenty of week left — get "+WORKOUT_GYM_TARGET+" gym + "+WORKOUT_CARDIO_TARGET+" cardio in the diary.":"Book "+good+" now before the week runs out.")});
+    if(c>=good&&gymShort===0&&cardioShort===0) items.push({kind:"ok",label:"Training",target:"kpi-workouts",msg:c+" done this week — "+gymDoneCt+" strength, "+cardioDoneCt+" cardio. Target hit and balanced. Keep it repeatable."});
+    else if(c>=good) items.push({kind:"watch",label:"Training",target:"kpi-workouts",msg:c+" done this week ("+gymDoneCt+" strength, "+cardioDoneCt+" cardio) — hit "+good+" total, but "+(gymShort>0?gymShort+" more strength session"+(gymShort===1?"":"s"):cardioShort+" more cardio session"+(cardioShort===1?"":"s"))+" short of a balanced week."});
+    else if(bookedTotal>=good) items.push({kind:"ok",label:"Training",target:"kpi-workouts",msg:c+" done ("+gymDoneCt+"s/"+cardioDoneCt+"c), "+planned+" still in the diary — on track to hit "+good+" if you show up."});
+    else if(bookedTotal>0) items.push({kind:"watch",label:"Training",target:"kpi-workouts",msg:c+" done ("+gymDoneCt+"s/"+cardioDoneCt+"c), "+planned+" booked — that's "+(good-bookedTotal)+" short of "+good+". Get "+(good-bookedTotal)+" more in the calendar."});
+    else items.push({kind:dayOfWeekIndex(new Date())<=2?"watch":"behind",label:"Training",target:"kpi-workouts",msg:"Nothing done or booked this week yet. "+(dayOfWeekIndex(new Date())<=2?"Plenty of week left — get "+WORKOUT_GYM_TARGET+" strength + "+WORKOUT_CARDIO_TARGET+" cardio in the diary.":"Book "+good+" now before the week runs out.")});
     if(lw==null) items.push({kind:"watch",label:"Watch",target:"weightPanel",msg:"No weight logged yet. Add a weigh-in so the discipline score reads true."});
     else{
       var wa2=weightAssess(lw,weightTrend()); // the full wording lives in weightAssess so every surface says the same thing
@@ -1518,7 +1644,7 @@
 
   // ---------- render ----------
   function render(){
-    document.getElementById("versionLabel").textContent="v1.43.2";
+    document.getElementById("versionLabel").textContent="v1.44.0";
     paintSourceBadges();
     renderDailyPrompt();
     var sc=scores(), vd=verdict(sc), m=S.money;
@@ -1595,7 +1721,7 @@
       {id:"kpi-lessons",lab:"Lessons "+mathsDisplay.bounds.label,nav:"maths",pill:{c:lessonLoad.cls,t:lessonLoad.label,title:lessonLoadTitle(lessonsWk)},big:String(mathsDisplay.rows.length),foot:pv(lessonsWk)+" this week · "+pv(mathsDisplay.done.length)+" done · "+pv(mathsDisplay.planned.length)+" planned · "+pv(gbp(mathsDisplay.total))+srcTag("maths",HEALTH_STATE)},
       {id:"kpi-ytd",lab:"Turnover YTD",big:gbp(rev.totalYtd),money:true,foot:"magic "+pv(gbp(rev.magicYtd))+" · maths "+pv(gbp(rev.mathsYtd))+srcTag("magic",GIGS_STATE)+srcTag("maths",HEALTH_STATE)},
       {id:"kpi-outlook",lab:"Year-end outlook",big:gbp(rev.totalProjected),money:true,title:"Projection assumptions: magic uses current-year pace with November and December weighted heavier; maths assumes 40 lessons per active student, counted from each student's first lesson.",foot:"projected: magic "+pv(gbp(rev.magicProjected))+" + maths "+pv(gbp(rev.mathsProjected))},
-      {id:"kpi-workouts",lab:"Workouts this week",pill:{c:wkClass,t:wkLabel,title:workoutPillTitle(c,good,great,plannedWk)},big:c+" / "+good,foot:'<span style="color:var(--gold);font-weight:600">Gym&nbsp;'+pv(gymDoneWk)+'/'+WORKOUT_GYM_TARGET+'</span> · <span style="color:var(--cardio);font-weight:600">Cardio&nbsp;'+pv(cardioDoneWk)+'/'+WORKOUT_CARDIO_TARGET+'</span>'+(plannedWk>0?' · '+pv(plannedWk)+' more booked':'')+' · weight '+(lw!=null?pv(lw+" kg"):"not logged")+srcTag("health",HEALTH_STATE)},
+      {id:"kpi-workouts",lab:"Workouts this week",pill:{c:wkClass,t:wkLabel,title:workoutPillTitle(c,good,great,plannedWk)},big:c+" / "+good,foot:'<span style="color:var(--gold);font-weight:600">Strength&nbsp;'+pv(gymDoneWk)+'/'+WORKOUT_GYM_TARGET+'</span> · <span style="color:var(--cardio);font-weight:600">Cardio&nbsp;'+pv(cardioDoneWk)+'/'+WORKOUT_CARDIO_TARGET+'</span>'+(plannedWk>0?' · '+pv(plannedWk)+' more booked':'')+' · weight '+(lw!=null?pv(lw+" kg"):"not logged")+srcTag("health",HEALTH_STATE)},
       {id:"kpi-shabbat",lab:"Shabbat protected",nav:"shabbat",pill:{c:shClass,t:sh.score==null?"checking":(sh.score>=1?"clear":(sh.score>=0.5?"watch":"broken")),title:sh.summary||"Hebcal London audit"},big:shBig,foot:((sh.brokenSlots||0)>0?pv(sh.brokenSlots)+" broken this month":"Hebcal London audit")+srcTag("gigs",HEALTH_STATE)}
     ];
     var magicCardValue=magicDisplay?magicDisplay.total:thisMonthValue, magicCardCount=magicDisplay?magicDisplay.count:thisMonthCount, magicCardLabel=magicDisplay?magicDisplay.bounds.label:(m.magic_this_month_label||"this month");
@@ -1635,12 +1761,12 @@
     document.getElementById("workoutWeekTitle").textContent=displayWeek===currentWeek?"Workouts this week":"Workouts "+weekRangeLabel(displayWeek);
     // Push {type,cardio} rather than just the title string, so each day chip can be coloured by
     // category — gym vs cardio needs to be visible per-session, not only in the aggregate counts.
-    displayWorkouts.forEach(function(w){ var dd=dateObj(w.date).getDay(); (byDay[dd]=byDay[dd]||[]).push({type:w.type,cardio:isCardioWorkout(w)}); });
+    displayWorkouts.forEach(function(w){ var dd=dateObj(w.date).getDay(); (byDay[dd]=byDay[dd]||[]).push({type:w.type,cardio:isCardioWorkout(w),unknown:workoutCategory(w)===null}); });
     // Scheduled (not-yet-happened) workouts only ever exist for the current week — the sync only
     // looks that far ahead — so a past week navigated to via the bars below never has any.
     var byDaySched={};
     if(displayWeek===currentWeek){
-      scheduledWorkoutsInWeek(displayWeek).forEach(function(w){ var dd=dateObj(w.date).getDay(); (byDaySched[dd]=byDaySched[dd]||[]).push({type:w.type,cardio:isCardioWorkout(w)}); });
+      scheduledWorkoutsInWeek(displayWeek).forEach(function(w){ var dd=dateObj(w.date).getDay(); (byDaySched[dd]=byDaySched[dd]||[]).push({type:w.type,cardio:isCardioWorkout(w),unknown:workoutCategory(w)===null}); });
     }
     var DAYS=["S","M","T","W","T","F","S"],html="";
     for(var i=0;i<7;i++){
@@ -1658,7 +1784,7 @@
       var title=on?titleList.join(", "):sched?titleList.join(", ")+" — planned, not done yet":"No workout logged";
       // esc() like every other data-driven bit of markup here — these are raw Google Calendar
       // titles, so a quote or angle bracket in an event name broke the tile until now.
-      html+='<div class="wd'+cls+'" title="'+esc(title)+'"><span class="day">'+DAYS[i]+'</span><span class="types">'+entries.map(function(e){return '<span class="type'+(e.cardio?" cardio":"")+'">'+esc(e.type)+'</span>';}).join("")+'</span></div>';
+      html+='<div class="wd'+cls+'" title="'+esc(title)+'"><span class="day">'+DAYS[i]+'</span><span class="types">'+entries.map(function(e){return on||sched?'<button type="button" class="type'+(e.cardio?" cardio":"")+(e.unknown?" unknown":"")+'" data-key="'+esc(titleKey(e.type))+'" aria-label="Change type of '+esc(e.type)+'">'+esc(e.type)+'</button>':'<span class="type">'+esc(e.type)+'</span>';}).join("")+'</span></div>';
     }
     document.getElementById("weekDots").innerHTML=html;
     var doneWk=displayWorkouts.length, planWk=displayWeek===currentWeek?scheduledWorkoutsInWeek(displayWeek).length:0;
@@ -1671,8 +1797,9 @@
     // &nbsp; hacks to stop the gaps collapsing — a clean secondary line reads calmer than one
     // long dense one trying to say five things at once.
     var legend='<div class="cat-legend">'+
-      '<span class="cat-legend-item"><span class="dot gym"></span>Gym '+pv(doneSplitDisplay.gym.length)+'/'+WORKOUT_GYM_TARGET+'</span>'+
+      '<span class="cat-legend-item"><span class="dot gym"></span>Strength '+pv(doneSplitDisplay.gym.length)+'/'+WORKOUT_GYM_TARGET+'</span>'+
       '<span class="cat-legend-item"><span class="dot cardio"></span>Cardio '+pv(doneSplitDisplay.cardio.length)+'/'+WORKOUT_CARDIO_TARGET+'</span>'+
+      (doneSplitDisplay.unknown.length?'<span class="cat-legend-item"><span class="dot unknown"></span>Not sorted '+pv(doneSplitDisplay.unknown.length)+'</span>':'')+
     '</div>';
     document.getElementById("weekSummary").innerHTML='<div>'+pv(doneWk)+" done"+(planWk>0?" · "+pv(planWk)+" planned":"")+" · "+summaryTail+(displayWeek!==currentWeek?' <button class="btn" id="resetWeekBtn" style="padding:3px 8px;margin-left:8px;font-size:11px">This week</button>':'')+'</div>'+legend;
     var resetBtn=document.getElementById("resetWeekBtn");
@@ -1703,7 +1830,7 @@
       var gymCc=weekSplits[idx].gym.length, cardioCc=weekSplits[idx].cardio.length;
       // The last bar is the week in progress, so its count is only what's done so far — say that,
       // rather than letting a part-finished week look like a badly underperforming finished one.
-      var tooltip=cc+' workout'+(cc!==1?'s':'')+(isNow?' done so far':'')+' — '+gymCc+' gym, '+cardioCc+' cardio'+(plannedHere?' · '+plannedHere+' still planned (heading for '+(cc+plannedHere)+')':'')+' ('+range+')';
+      var tooltip=cc+' workout'+(cc!==1?'s':'')+(isNow?' done so far':'')+' — '+gymCc+' strength, '+cardioCc+' cardio'+(plannedHere?' · '+plannedHere+' still planned (heading for '+(cc+plannedHere)+')':'')+' ('+range+')';
       // Sized in px off the fixed 64px track rather than a percentage, because a percentage height
       // on an absolutely positioned child resolves against the BAR's height, not the chart's.
       // Stacked, not flat-coloured: gym segment (bottom) sized to its own share of the same
@@ -1718,6 +1845,8 @@
       bar.addEventListener("click",function(){ selectedWorkoutWeek=bar.getAttribute("data-week"); render(); });
     });
     growBarsIn();
+
+    renderActivities();
 
     // weight
     var wTarget=weightTarget();
@@ -1908,7 +2037,7 @@
     document.getElementById("shabbatDetail").innerHTML='<div class="small faint">Add timed gigs to audit Shabbat and Yom Tov protection.</div>';
     document.getElementById("socialBig").textContent="--"; document.getElementById("socialFoot").textContent=""; document.getElementById("socialTiles").innerHTML=""; document.getElementById("socialDetail").innerHTML="";
     document.getElementById("aimeeBig").textContent="--"; document.getElementById("aimeeFoot").textContent=""; document.getElementById("aimeeTiles").innerHTML=""; document.getElementById("aimeeDetail").innerHTML="";
-    document.getElementById("versionLabel").textContent="v1.43.2";
+    document.getElementById("versionLabel").textContent="v1.44.0";
   }
 
   // ---------- modes ----------
@@ -1957,7 +2086,7 @@
   }
   function setSynced(t){ document.getElementById("syncedLabel").textContent=t; }
   function showView(which){
-    document.getElementById("app").style.display = which==="app"?"block":"none";
+    document.getElementById("app").style.display = which==="app"?"":"none"; // "" so the phone layout's flex order applies
     document.getElementById("login").style.display = which==="login"?"block":"none";
     document.getElementById("notConfigured").style.display = which==="config"?"block":"none";
   }
@@ -1966,7 +2095,7 @@
     if(mode==="sample"){ b.innerHTML='<span class="badge sample">Sample data</span> <span class="small faint" style="margin-left:8px">Every figure on this screen is fictional and safe to show anyone. Switch to Live to read your real gig, health and tutoring data.</span>'; }
     else b.innerHTML="";
   }
-  function footNote(){ document.getElementById("footNote").innerHTML = (mode==="sample"? "Showing fictional sample data. " : "Live from Supabase and your gig sheet. ")+"This screen only reads, it never changes your data. Private to you, not indexed."; }
+  function footNote(){ document.getElementById("footNote").innerHTML = (mode==="sample"? "Showing fictional sample data. " : "Live from Supabase and your gig sheet. ")+"The only thing this screen saves is the activity types you choose. Private to you, not indexed."; }
 
   // ---------- privacy / visibility filter ----------
   var privacyBtn=document.getElementById("privacyBtn");
@@ -2068,7 +2197,7 @@
 
   async function loadSample(){
     var myGen=++loadGen;
-    var d=sampleData(); S.money=d.money; S.workouts=d.workouts; S.weights=d.weights; S.lessons=d.lessons; S.timedGigs=d.timedGigs; S.relationshipEvents=d.relationshipEvents; S.hasData=true;
+    var d=sampleData(); S.money=d.money; S.workoutsAll=d.workouts; S.categories=Object.create(null); CATEGORIES_OK=true; ACTIVITY_MSG=""; applyCategories(); S.weights=d.weights; S.lessons=d.lessons; S.timedGigs=d.timedGigs; S.relationshipEvents=d.relationshipEvents; S.hasData=true;
     HEALTH_STATE="sample"; GIGS_STATE="sample"; S.gigs=[]; // Sample mode is 100% fictional — no real gig feed here, on purpose
     document.getElementById("logoutBtn").style.display="none";
     await loadShabbatAudit();
@@ -2111,11 +2240,14 @@
         client.from("timed_gigs").select("*").order("starts_at",{ascending:true}).limit(200),
         client.from("relationship_events").select("*").order("date",{ascending:false}).limit(300),
         client.from("tutoring_students").select("id,name,active"),
-        client.from("tutoring_rate_history").select("*")
+        client.from("tutoring_rate_history").select("*"),
+        client.from("workout_categories").select("title_key,category")
       ]);
       if(myGen!==loadGen) return; // mode switched again mid-fetch; don't clobber whatever's current now
       var metrics=(r[0].data&&r[0].data[0])||null;
-      S.workouts=(r[1].data||[]).filter(function(w){return !/security/i.test(w.type||"");}); S.weights=r[2].data||[]; S.lessons=normaliseTutoringLessons(r[3].data||[],r[6].data||[],r[7].data||[]); S.timedGigs=r[4].data||[]; S.relationshipEvents=r[5].data||[];
+      S.workoutsAll=(r[1].data||[]).filter(function(w){return !/security/i.test(w.type||"");});
+      S.categories=Object.create(null); (r[8].data||[]).forEach(function(c){ S.categories[c.title_key]=c.category; });
+      CATEGORIES_OK=!r[8].error; ACTIVITY_MSG=CATEGORIES_OK?"":"Your saved activity types couldn't load. Try Refresh."; applyCategories(); S.weights=r[2].data||[]; S.lessons=normaliseTutoringLessons(r[3].data||[],r[6].data||[],r[7].data||[]); S.timedGigs=r[4].data||[]; S.relationshipEvents=r[5].data||[];
       showView("app"); footNote();
       S.money=Object.assign({},DEFAULT_TARGETS,metrics||{});
       await mergeGigs(); // sets GIGS_STATE to "live" or "error"; runs regardless of whether the health tables are empty
