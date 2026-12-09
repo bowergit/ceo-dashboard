@@ -684,9 +684,6 @@
      ============================================================ */
   var SUPABASE_URL      = "https://uilytgubukiinyrqrltj.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_WK5p8tUAsNLEqnmxVT7Eag_2EVNbi7V";
-  // Apps Script web app that runs the calendar sync (scripts/apps-script-sync-now.gs). Empty = Refresh
-  // only re-reads what was last synced.
-  var SYNC_URL          = "https://script.google.com/macros/s/AKfycbzVhev95DggZ0MJKpNQ97cqfaPIAAjH04GuEmM3_4kZ56VxfI_QEQNfTSgFagwrVltA/exec";
   /* Published (trimmed, no client names) Google Sheet CSV — the live magic gig feed. */
   var GIGS_CSV_URL      = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRPkSjbGeEct7RDDdPPAUqUnzhSf3qMurCcgfgzeanml2_nmQEoX-WFPWOwSRd-ebJN1N6ivuCY2qYa/pub?gid=829887708&single=true&output=csv";
   /* ============================================================ */
@@ -713,12 +710,11 @@
   // change should prepend a new entry here and drop the oldest, so the footer and anyone
   // re-reading this file cold can see what happened recently without digging through git log.
   var CHANGELOG=[
+    {v:"1.46.0",d:"2026-12-09",note:"Calendars now sync through a Supabase function in about a second, every 2 hours and whenever you press Refresh, instead of a slow Apps Script run once a day."},
     {v:"1.45.3",d:"2026-12-09",note:"Refresh now calls the web app deployed in the CEO Dashboard Apps Script project."},
     {v:"1.45.2",d:"2026-12-09",note:"Refresh now uses the web app in the same Apps Script project as the calendar sync."},
     {v:"1.45.1",d:"2026-12-09",note:"Added the sync web app address, so Refresh asks Google to sync the calendars first."},
-    {v:"1.45.0",d:"2026-12-08",note:"Refresh can run the Google Calendar sync before reloading (needs the sync web app address)."},
-    {v:"1.44.0",d:"2026-12-08",note:"New activities now ask whether they are cardio, strength or not exercise, and remember the answer. Gym is now called Strength. Shorter layout on phones."},
-    {v:"1.43.2",d:"2026-10-23",note:"Meditation counts as cardio. Any calendar event with security in the title (CST / HHD Security shifts) is dropped from workouts."}
+    {v:"1.45.0",d:"2026-12-08",note:"Refresh can run the Google Calendar sync before reloading (needs the sync web app address)."}
   ];
   function renderChangelog(){
     var el=document.getElementById("changelogList"); if(!el) return;
@@ -1648,7 +1644,7 @@
 
   // ---------- render ----------
   function render(){
-    document.getElementById("versionLabel").textContent="v1.45.3";
+    document.getElementById("versionLabel").textContent="v1.46.0";
     paintSourceBadges();
     renderDailyPrompt();
     var sc=scores(), vd=verdict(sc), m=S.money;
@@ -2041,7 +2037,7 @@
     document.getElementById("shabbatDetail").innerHTML='<div class="small faint">Add timed gigs to audit Shabbat and Yom Tov protection.</div>';
     document.getElementById("socialBig").textContent="--"; document.getElementById("socialFoot").textContent=""; document.getElementById("socialTiles").innerHTML=""; document.getElementById("socialDetail").innerHTML="";
     document.getElementById("aimeeBig").textContent="--"; document.getElementById("aimeeFoot").textContent=""; document.getElementById("aimeeTiles").innerHTML=""; document.getElementById("aimeeDetail").innerHTML="";
-    document.getElementById("versionLabel").textContent="v1.45.3";
+    document.getElementById("versionLabel").textContent="v1.46.0";
   }
 
   // ---------- modes ----------
@@ -2277,28 +2273,27 @@
   }
 
   function refresh(){ mode==="sample"? loadSample() : loadLive(); }
-  // The Refresh button: in Live mode, pull the calendars in first, then re-read. A failed sync still
-  // reloads, and says the figures are from the last sync.
+  // The Refresh button: in Live mode, pull the calendars in first (the ceo-calendar-sync Supabase
+  // function, about a second), then re-read. A failed sync still reloads, and says why.
   async function syncThenRefresh(){
-    if(mode!=="live"||!SYNC_URL) return refresh();
-    var btn=document.getElementById("refreshBtn"), ok=false, signedIn=false;
-    btn.disabled=true; btn.textContent="Syncing…"; setSynced("syncing calendars, up to a minute…");
+    if(mode!=="live") return refresh();
+    var btn=document.getElementById("refreshBtn"), problem=null, signedIn=false;
+    btn.disabled=true; btn.textContent="Syncing…"; setSynced("syncing calendars…");
     try{
       var client=await getClient();
-      var sess=(await client.auth.getSession()).data.session;
-      signedIn=isAllowedSession(sess);
+      signedIn=isAllowedSession((await client.auth.getSession()).data.session);
       if(signedIn){
-        var stop=new AbortController(), timer=setTimeout(function(){ stop.abort(); },90000);
-        try{
-          // A plain string body keeps this a "simple" request; Apps Script can't answer a CORS preflight.
-          var res=await fetch(SYNC_URL,{method:"POST",body:JSON.stringify({token:sess.access_token}),signal:stop.signal});
-          ok=(await res.json()).ok===true;
-        } finally { clearTimeout(timer); }
+        var res=await client.functions.invoke("ceo-calendar-sync",{body:{}});
+        if(res.error||!res.data||res.data.ok!==true){
+          var detail=res.data&&res.data.error;
+          try{ if(!detail&&res.error&&res.error.context) detail=(await res.error.context.json()).error; }catch(e){}
+          problem=detail||"no response";
+        }
       }
-    }catch(e){}
+    }catch(e){ problem=String(e.message||e); }
     if(mode==="live"){
       await loadLive();
-      if(signedIn&&!ok) setSynced("calendar sync failed · showing the last sync");
+      if(signedIn&&problem) setSynced("calendar sync failed: "+problem);
     }
     btn.disabled=false; btn.textContent="Refresh";
   }
