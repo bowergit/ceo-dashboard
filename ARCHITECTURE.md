@@ -167,6 +167,26 @@ Body: {"date": "YYYY-MM-DD", "kg": <number>}
   missed automation run, a phone that was off, or a gap in Health data backfills automatically
   on the next successful run, no manual catch-up needed.
 
+### Calendar sync — `ceo-calendar-sync` Supabase Edge Function (since 2026-12-09)
+
+[`supabase/functions/ceo-calendar-sync/index.ts`](supabase/functions/ceo-calendar-sync/index.ts)
+reads the Exercise, Social, Aimee and Booked Gigs calendars with the Google Calendar API and writes
+`workouts`, `relationship_events` and `timed_gigs` through `ceo_replace_calendar_rows()` (one
+transaction, executable by service_role only). Same windows and rules as the Apps Script it
+replaced; it takes about half a second.
+
+- **Google access:** the connection Daniel made in TutorTally (`tutoring_google_calendar_auth`, owner
+  `danielbowermagic@gmail.com`). If Google is disconnected there, this sync stops and says so.
+- **Who can call it:** a signed-in dashboard session on the two-id allowlist (the Refresh button, via
+  `functions.invoke`), or pg_cron with the `cron_sync_secret` (checked by `verify_cron_secret`).
+  Deployed with `verify_jwt: false` because cron sends that secret, not a JWT.
+- **Schedule:** pg_cron job `ceo-calendar-sync`, `47 */2 * * *` (every 2 hours).
+- **Test without writing:** POST `{"dry_run": true}`.
+- Deploy changes with the Supabase CLI or MCP (`deploy_edge_function`); this repo copy is the source.
+
+The Apps Script below is the old route. Its daily trigger was still on when this was written;
+once it is switched off, treat that section as history.
+
 ### Google Apps Script — "Calendar to sheet" project
 
 One Apps Script project (bound to the Magic Gigs spreadsheet, confirmed — as of 2026-07-15 — to be
@@ -192,11 +212,9 @@ into a new month, the *next* sync's window no longer covers the prior month at a
 the Shabbat panel's month-nav back to a month that's already ended will show incomplete or empty
 data for it — this only guarantees the *current* month stays accurate all the way through.
 
-**Refresh button:** [`scripts/apps-script-sync-now.gs`](scripts/apps-script-sync-now.gs) is a second
-file in the same project (the Apps Script project named **CEO Dashboard**), deployed as a web app ("Execute as: Me", "Anyone"). The dashboard POSTs the
-signed-in user's Supabase access token to it; it checks the token with Supabase and the two-id
-allowlist before calling `runAllSyncsNow()`. Its URL goes in `SYNC_URL` in `index.html`. After editing
-that file, update the existing deployment (Manage deployments → New version) so the URL stays the same.
+**Old Refresh web app:** `scripts/apps-script-sync-now.gs` was briefly deployed as a web app from the
+Apps Script project named **CEO Dashboard** so Refresh could start `runAllSyncsNow()`. It was slow and
+unreliable and is no longer called by the dashboard.
 
 The daily Apps Script trigger should call **`runAllSyncsNow()`** only. To install or repair that
 trigger, select **`setupDailyRunAllTrigger()`** in the Apps Script function dropdown and click Run
