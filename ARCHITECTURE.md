@@ -184,8 +184,8 @@ replaced; it takes about half a second.
 - **Test without writing:** POST `{"dry_run": true}`.
 - Deploy changes with the Supabase CLI or MCP (`deploy_edge_function`); this repo copy is the source.
 
-The Apps Script below is the old route. Its daily trigger was still on when this was written;
-once it is switched off, treat that section as history.
+The Apps Script below is the old route, kept for reference only. Its daily trigger was deleted on
+2026-12-09 and nothing calls it now; it no longer writes the "Sync" / "Sync Archive" sheet tabs.
 
 ### Google Apps Script — "Calendar to sheet" project
 
@@ -212,9 +212,8 @@ into a new month, the *next* sync's window no longer covers the prior month at a
 the Shabbat panel's month-nav back to a month that's already ended will show incomplete or empty
 data for it — this only guarantees the *current* month stays accurate all the way through.
 
-**Old Refresh web app:** `scripts/apps-script-sync-now.gs` was briefly deployed as a web app from the
-Apps Script project named **CEO Dashboard** so Refresh could start `runAllSyncsNow()`. It was slow and
-unreliable and is no longer called by the dashboard.
+**Old Refresh web app:** a `SyncNow.gs` web app was briefly deployed so Refresh could start
+`runAllSyncsNow()`. It was slow and unreliable; its deployments were archived on 2026-12-09.
 
 The daily Apps Script trigger should call **`runAllSyncsNow()`** only. To install or repair that
 trigger, select **`setupDailyRunAllTrigger()`** in the Apps Script function dropdown and click Run
