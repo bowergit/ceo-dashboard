@@ -686,7 +686,7 @@
   var SUPABASE_ANON_KEY = "sb_publishable_WK5p8tUAsNLEqnmxVT7Eag_2EVNbi7V";
   // Apps Script web app that runs the calendar sync (scripts/apps-script-sync-now.gs). Empty = Refresh
   // only re-reads what was last synced.
-  var SYNC_URL          = "";
+  var SYNC_URL          = "https://script.google.com/macros/s/AKfycbyF_0i-2ANTzG7o2V78k374hRYMTi-oqchYGHIU6T_WvuE7fGuwo4F9M4R7B5bJemucyA/exec";
   /* Published (trimmed, no client names) Google Sheet CSV — the live magic gig feed. */
   var GIGS_CSV_URL      = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRPkSjbGeEct7RDDdPPAUqUnzhSf3qMurCcgfgzeanml2_nmQEoX-WFPWOwSRd-ebJN1N6ivuCY2qYa/pub?gid=829887708&single=true&output=csv";
   /* ============================================================ */
@@ -713,6 +713,7 @@
   // change should prepend a new entry here and drop the oldest, so the footer and anyone
   // re-reading this file cold can see what happened recently without digging through git log.
   var CHANGELOG=[
+    {v:"1.45.1",d:"2026-12-09",note:"Added the sync web app address, so Refresh asks Google to sync the calendars first."},
     {v:"1.45.0",d:"2026-12-08",note:"Refresh can run the Google Calendar sync before reloading (needs the sync web app address)."},
     {v:"1.44.0",d:"2026-12-08",note:"New activities now ask whether they are cardio, strength or not exercise, and remember the answer. Gym is now called Strength. Shorter layout on phones."},
     {v:"1.43.2",d:"2026-10-23",note:"Meditation counts as cardio. Any calendar event with security in the title (CST / HHD Security shifts) is dropped from workouts."},
@@ -1647,7 +1648,7 @@
 
   // ---------- render ----------
   function render(){
-    document.getElementById("versionLabel").textContent="v1.45.0";
+    document.getElementById("versionLabel").textContent="v1.45.1";
     paintSourceBadges();
     renderDailyPrompt();
     var sc=scores(), vd=verdict(sc), m=S.money;
@@ -2040,7 +2041,7 @@
     document.getElementById("shabbatDetail").innerHTML='<div class="small faint">Add timed gigs to audit Shabbat and Yom Tov protection.</div>';
     document.getElementById("socialBig").textContent="--"; document.getElementById("socialFoot").textContent=""; document.getElementById("socialTiles").innerHTML=""; document.getElementById("socialDetail").innerHTML="";
     document.getElementById("aimeeBig").textContent="--"; document.getElementById("aimeeFoot").textContent=""; document.getElementById("aimeeTiles").innerHTML=""; document.getElementById("aimeeDetail").innerHTML="";
-    document.getElementById("versionLabel").textContent="v1.45.0";
+    document.getElementById("versionLabel").textContent="v1.45.1";
   }
 
   // ---------- modes ----------
